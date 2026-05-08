@@ -51,7 +51,7 @@ class LoginActivity : ComponentActivity() {
 fun LoginPage(modifier: Modifier = Modifier) {
     var email by rememberSaveable { mutableStateOf("") }
     var password by rememberSaveable { mutableStateOf("") }
-    val context = LocalContext.current
+    val activity = LocalContext.current as Activity
     val fieldModifier = Modifier.fillMaxWidth(0.9f)
     Column(
         modifier = modifier.padding(24.dp).fillMaxSize(),
@@ -87,7 +87,7 @@ fun LoginPage(modifier: Modifier = Modifier) {
         Row(modifier = modifier.padding(12.dp),
             horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             Button( onClick = {
-                Toast.makeText(context, "Login OK!", Toast.LENGTH_LONG).show()
+                Toast.makeText(activity, "Login OK!", Toast.LENGTH_LONG).show()
             },
                 enabled = email.isNotEmpty() && password.isNotEmpty()
             ) {
