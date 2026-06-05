@@ -4,11 +4,11 @@
     <selectionStates>
       <SelectionState runConfigName="app">
         <option name="selectionMode" value="DROPDOWN" />
-        <DropdownSelection timestamp="2026-05-04T01:50:40.800661600Z">
+        <DropdownSelection timestamp="2026-06-05T23:15:31.631757500Z">
           <Target type="DEFAULT_BOOT">
-            <handle>
-              <DeviceId pluginId="PhysicalDevice" identifier="serial=RX8N90AEAHK" />
-            </handle>
+            <template>
+              <DeviceId pluginId="FirebaseDirectAccess" type="TEMPLATE" identifier="model_id=dm1qcsx/36" />
+            </template>
           </Target>
         </DropdownSelection>
         <DialogSelection />
