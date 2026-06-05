@@ -32,6 +32,8 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.google.firebase.Firebase
+import com.google.firebase.auth.auth
 import com.weatherapp.ui.theme.WeatherAppTheme
 
 class LoginActivity : ComponentActivity() {
@@ -53,7 +55,7 @@ class LoginActivity : ComponentActivity() {
 fun LoginPage(modifier: Modifier = Modifier) {
     var email by rememberSaveable { mutableStateOf("") }
     var password by rememberSaveable { mutableStateOf("") }
-    val context = LocalContext.current
+    val activity = LocalContext.current as Activity
     val fieldModifier = Modifier.fillMaxWidth(0.9f)
     Column(
         modifier = modifier.padding(24.dp).fillMaxSize(),
@@ -89,12 +91,19 @@ fun LoginPage(modifier: Modifier = Modifier) {
         Row(modifier = modifier.padding(12.dp),
             horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             Button( onClick = {
-                Toast.makeText(context, "Login OK!", Toast.LENGTH_LONG).show();
-                context.startActivity(
-                Intent(context, MainActivity::class.java).setFlags(
-                    FLAG_ACTIVITY_SINGLE_TOP
-                    )
-                )
+                Firebase.auth.signInWithEmailAndPassword(email, password)
+                    .addOnCompleteListener(activity) { task ->
+                        if (task.isSuccessful) {
+                            activity.startActivity(
+                                Intent(activity, MainActivity::class.java).setFlags(
+                                    FLAG_ACTIVITY_SINGLE_TOP
+                                )
+                            )
+                            Toast.makeText(activity, "Login OK!", Toast.LENGTH_LONG).show()
+                        } else {
+                            Toast.makeText(activity, "Login FALHOU!", Toast.LENGTH_LONG).show()
+                        }
+                    }
             },
                 enabled = email.isNotEmpty() && password.isNotEmpty()
             ) {
@@ -113,8 +122,8 @@ fun LoginPage(modifier: Modifier = Modifier) {
         ) {
             Button(
                 onClick = {
-                    context.startActivity(
-                        Intent(context, RegisterActivity::class.java).setFlags(
+                    activity.startActivity(
+                        Intent(activity, RegisterActivity::class.java).setFlags(
                             FLAG_ACTIVITY_SINGLE_TOP
                         )
                     )

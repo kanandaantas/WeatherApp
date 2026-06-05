@@ -35,6 +35,8 @@ import com.weatherapp.ui.nav.Route
 import com.weatherapp.ui.theme.WeatherAppTheme
 import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.compose.currentBackStackEntryAsState
+import com.google.firebase.Firebase
+import com.google.firebase.auth.auth
 
 @OptIn(ExperimentalMaterial3Api::class)
 class MainActivity : ComponentActivity() {
@@ -62,13 +64,15 @@ class MainActivity : ComponentActivity() {
                             TopAppBar(
                                 title = { Text("Bem-vindo/a!") },
                                 actions = {
-                                    IconButton( onClick = { finish() } ) {
-                                        Icon(
-                                            imageVector =
-                                                Icons.AutoMirrored.Filled.ExitToApp,
-                                            contentDescription = "Localized description"
-                                        )
-                                    }
+                                    IconButton( onClick =
+                                        { Firebase.auth.signOut()
+                                            finish() } ) {
+                                                Icon(
+                                                    imageVector =
+                                                        Icons.AutoMirrored.Filled.ExitToApp,
+                                                    contentDescription = "Localized description"
+                                                )
+                                            }
                                 }
                             )
                         },
