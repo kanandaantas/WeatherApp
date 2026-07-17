@@ -39,7 +39,7 @@ fun MapPage(modifier: Modifier = Modifier.Companion, viewModel: MainViewModel) {
     GoogleMap (
         cameraPositionState = camPosState,
         modifier = Modifier.fillMaxSize(), onMapClick = {
-            viewModel.add("Cidade@${it.latitude}:${it.longitude}", location = it)
+            viewModel.addCity(location = it)
         },
         properties = MapProperties(isMyLocationEnabled = hasLocationPermission),
         uiSettings = MapUiSettings(myLocationButtonEnabled = true)
