@@ -24,6 +24,7 @@ import androidx.compose.ui.unit.sp
 import com.weatherapp.model.City
 import com.weatherapp.model.MainViewModel
 import com.weatherapp.model.Weather
+import com.weatherapp.ui.nav.Route
 
 @Composable
 fun ListPage(
@@ -47,6 +48,7 @@ fun ListPage(
                 weather = viewModel.weather(city.name),
                 onClick = {
                     viewModel.city = city.name
+                    viewModel.page = Route.Home
                 },
                 onClose = {
                     viewModel.remove(city)
