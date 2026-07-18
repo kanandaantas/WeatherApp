@@ -1,6 +1,5 @@
 package com.weatherapp
 
-import android.widget.Toast
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -18,31 +17,41 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.toMutableStateList
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.weatherapp.model.City
 import com.weatherapp.model.MainViewModel
+import com.weatherapp.model.Weather
 
 @Composable
-fun ListPage(modifier: Modifier = Modifier, viewModel: MainViewModel) {
+fun ListPage(
+    modifier: Modifier = Modifier,
+    viewModel: MainViewModel
+) {
     val cityList = viewModel.cities
-    val context = LocalContext.current
+
     LazyColumn(
         modifier = modifier
             .fillMaxSize()
             .padding(8.dp)
     ) {
-        items(cityList, key = { it.name }) { city ->
-            CityItem(city = city, onClose = {
-                viewModel.remove(city)
-            }, onClick = {
-                Toast.makeText(context, "${city.name}", Toast.LENGTH_LONG).show()
-            })
+        items(
+            items = cityList,
+            key = { it.name }
+        ) { city ->
+
+            CityItem(
+                city = city,
+                weather = viewModel.weather(city.name),
+                onClick = {
+                    viewModel.city = city.name
+                },
+                onClose = {
+                    viewModel.remove(city)
+                }
+            )
         }
     }
 }
@@ -50,29 +59,52 @@ fun ListPage(modifier: Modifier = Modifier, viewModel: MainViewModel) {
 @Composable
 fun CityItem(
     city: City,
+    weather: Weather,
     onClick: () -> Unit,
     onClose: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val description = if (weather == Weather.LOADING) {
+        "Carregando clima..."
+    } else {
+        weather.desc
+    }
+
     Row(
-        modifier = modifier.fillMaxWidth().padding(8.dp).clickable { onClick() },
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(8.dp)
+            .clickable {
+                onClick()
+            },
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Icon(
-            Icons.Rounded.FavoriteBorder,
-            contentDescription = ""
+
+        Spacer(
+            modifier = Modifier.size(12.dp)
         )
-        Spacer(modifier = Modifier.size(12.dp))
-        Column(modifier = modifier.weight(1f)) {
-            Text(modifier = Modifier,
+
+        Column(
+            modifier = Modifier.weight(1f)
+        ) {
+            Text(
                 text = city.name,
-                fontSize = 24.sp)
-            Text(modifier = Modifier,
-                text = city.weather?:"Carregando clima...",
-                fontSize = 16.sp)
+                fontSize = 24.sp
+            )
+
+            Text(
+                text = description,
+                fontSize = 16.sp
+            )
         }
-        IconButton(onClick = onClose) {
-            Icon(Icons.Filled.Close, contentDescription = "Close")
+
+        IconButton(
+            onClick = onClose
+        ) {
+            Icon(
+                imageVector = Icons.Filled.Close,
+                contentDescription = "Remover cidade"
+            )
         }
     }
 }
