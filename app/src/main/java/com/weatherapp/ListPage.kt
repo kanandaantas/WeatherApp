@@ -12,7 +12,8 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.rounded.FavoriteBorder
+import androidx.compose.material.icons.filled.Notifications
+import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
@@ -44,7 +45,6 @@ fun ListPage(
             items = cityList,
             key = { it.name }
         ) { city ->
-
             CityItem(
                 city = city,
                 weather = viewModel.weather(city.name),
@@ -71,7 +71,13 @@ fun CityItem(
     val description = if (weather == Weather.LOADING) {
         "Carregando clima..."
     } else {
-        weather.desc
+        weather.desc ?: "..."
+    }
+
+    val notificationIcon = if (city.isMonitored) {
+        Icons.Filled.Notifications
+    } else {
+        Icons.Outlined.Notifications
     }
 
     Row(
@@ -83,6 +89,14 @@ fun CityItem(
             },
         verticalAlignment = Alignment.CenterVertically
     ) {
+        AsyncImage(
+            model = weather.imgUrl,
+            modifier = Modifier.size(75.dp),
+            placeholder = painterResource(id = R.drawable.loading),
+            error = painterResource(id = R.drawable.loading),
+            contentDescription = "Imagem do clima"
+        )
+
         Spacer(
             modifier = Modifier.size(12.dp)
         )
@@ -90,10 +104,24 @@ fun CityItem(
         Column(
             modifier = Modifier.weight(1f)
         ) {
-            Text(
-                text = city.name,
-                fontSize = 24.sp
-            )
+            Row(
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = city.name,
+                    fontSize = 24.sp
+                )
+
+                Spacer(
+                    modifier = Modifier.size(8.dp)
+                )
+
+                Icon(
+                    imageVector = notificationIcon,
+                    contentDescription = "Monitorada?",
+                    modifier = Modifier.size(24.dp)
+                )
+            }
 
             Text(
                 text = description,
@@ -104,11 +132,9 @@ fun CityItem(
         IconButton(
             onClick = onClose
         ) {
-            AsyncImage( // Substitui o Icon(...)
-                model = weather.imgUrl,
-                modifier = modifier.size(75.dp),
-                error = painterResource(id = R.drawable.loading),
-                contentDescription = "Imagem"
+            Icon(
+                imageVector = Icons.Filled.Close,
+                contentDescription = "Remover cidade"
             )
         }
     }

@@ -2,6 +2,8 @@ package com.weatherapp
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.material.icons.filled.Notifications
+import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -60,6 +62,9 @@ fun HomePage(
             }
         } else {
             val weather = viewModel.weather(city)
+            val selectedCity = viewModel.cities.find {
+                it.name == city
+            }
 
             Row {
                 AsyncImage(
@@ -73,10 +78,38 @@ fun HomePage(
                 Column {
                     Spacer(modifier = modifier.size(12.dp))
 
-                    Text(
-                        text = city,
-                        fontSize = 28.sp
-                    )
+                    selectedCity?.let { cityObject ->
+                        val icon = if (cityObject.isMonitored) {
+                            Icons.Filled.Notifications
+                        } else {
+                            Icons.Outlined.Notifications
+                        }
+
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = cityObject.name,
+                                fontSize = 28.sp
+                            )
+
+                            Spacer(modifier = Modifier.size(8.dp))
+
+                            Icon(
+                                imageVector = icon,
+                                contentDescription = "Monitorada?",
+                                modifier = Modifier
+                                    .size(32.dp)
+                                    .clickable {
+                                        viewModel.update(
+                                            city = cityObject.copy(
+                                                isMonitored = !cityObject.isMonitored
+                                            )
+                                        )
+                                    }
+                            )
+                        }
+                    }
 
                     Spacer(modifier = modifier.size(12.dp))
 
@@ -91,17 +124,6 @@ fun HomePage(
                         text = "Temp: ${weather.temp}℃",
                         fontSize = 22.sp
                     )
-                }
-            }
-
-            viewModel.forecast(city)?.let { forecasts ->
-                LazyColumn {
-                    items(forecasts) { forecast ->
-                        ForecastItem(
-                            forecast = forecast,
-                            onClick = { }
-                        )
-                    }
                 }
             }
         }
