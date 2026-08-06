@@ -43,7 +43,7 @@ fun ListPage(
     ) {
         items(
             items = cityList,
-            key = { it.name }
+            key = { city -> city.name }
         ) { city ->
             CityItem(
                 city = city,
@@ -68,17 +68,19 @@ fun CityItem(
     onClose: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val description = if (weather == Weather.LOADING) {
-        "Carregando clima..."
-    } else {
-        weather.desc ?: "..."
-    }
+    val description =
+        if (weather == Weather.LOADING) {
+            "Carregando clima..."
+        } else {
+            weather.desc ?: "..."
+        }
 
-    val notificationIcon = if (city.isMonitored) {
-        Icons.Filled.Notifications
-    } else {
-        Icons.Outlined.Notifications
-    }
+    val notificationIcon =
+        if (city.isMonitored) {
+            Icons.Filled.Notifications
+        } else {
+            Icons.Outlined.Notifications
+        }
 
     Row(
         modifier = modifier
@@ -92,8 +94,12 @@ fun CityItem(
         AsyncImage(
             model = weather.imgUrl,
             modifier = Modifier.size(75.dp),
-            placeholder = painterResource(id = R.drawable.loading),
-            error = painterResource(id = R.drawable.loading),
+            placeholder = painterResource(
+                id = R.drawable.loading
+            ),
+            error = painterResource(
+                id = R.drawable.loading
+            ),
             contentDescription = "Imagem do clima"
         )
 
@@ -118,7 +124,12 @@ fun CityItem(
 
                 Icon(
                     imageVector = notificationIcon,
-                    contentDescription = "Monitorada?",
+                    contentDescription =
+                        if (city.isMonitored) {
+                            "Cidade monitorada"
+                        } else {
+                            "Cidade não monitorada"
+                        },
                     modifier = Modifier.size(24.dp)
                 )
             }
