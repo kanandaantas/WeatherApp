@@ -14,8 +14,10 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import coil.compose.AsyncImage
 import com.weatherapp.model.Forecast
 import java.text.DecimalFormat
 
@@ -33,18 +35,24 @@ fun ForecastItem(
             .clickable( onClick = { onClick(forecast) }),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Icon( imageVector = Icons.Filled.LocationOn,
-            contentDescription = "Localized description",
-            modifier = modifier.size(48.dp) )
+        AsyncImage( // Substitui o Icon
+            model = forecast.imgUrl,
+            modifier = modifier.size(60.dp),
+            error = painterResource(id = R.drawable.loading),
+            contentDescription = "Imagem"
+        )
         Spacer(modifier = modifier.size(16.dp))
         Column {
-            Text(modifier = modifier, text = forecast.weather, fontSize = 24.sp)
+            Text(modifier = modifier, text = forecast.weather, fontSize = 20.sp)
+            Spacer(modifier = modifier.size(10.dp))
             Row {
-                Text(modifier = modifier, text = forecast.date, fontSize = 20.sp)
-                Spacer(modifier = modifier.size(12.dp))
-                Text(modifier = modifier, text = "Min: $tempMin℃", fontSize = 16.sp)
-                Spacer(modifier = modifier.size(12.dp))
-                Text(modifier = modifier, text = "Max: $tempMax℃", fontSize = 16.sp)
+                Text(modifier = modifier, text = forecast.date, fontSize = 16.sp)
+                Spacer(modifier = modifier.size(5.dp))
+            }
+            Row {
+                Text(modifier = modifier, text = "Min: $tempMin℃", fontSize = 12.sp)
+                Spacer(modifier = modifier.size(10.dp))
+                Text(modifier = modifier, text = "Max: $tempMax℃", fontSize = 12.sp)
             }
         }
     }
