@@ -2,86 +2,43 @@ package com.weatherapp.db.fb
 
 import com.google.firebase.Firebase
 import com.google.firebase.auth.auth
-import com.google.firebase.firestore.DocumentChange
-import com.google.firebase.firestore.ListenerRegistration
 import com.google.firebase.firestore.firestore
+import com.google.firebase.firestore.snapshots
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.emptyFlow
+import kotlinx.coroutines.flow.map
 
 class FBDatabase {
-
-    interface Listener {
-        fun onUserLoaded(user: FBUser)
-        fun onUserSignOut()
-        fun onCityAdded(city: FBCity)
-        fun onCityUpdated(city: FBCity)
-        fun onCityRemoved(city: FBCity)
-    }
 
     private val auth = Firebase.auth
     private val db = Firebase.firestore
 
-    private var citiesListReg: ListenerRegistration? = null
-    private var listener: Listener? = null
-
-    init {
-        auth.addAuthStateListener { auth ->
+    val user: Flow<FBUser>
+        get() {
             val currentUser = auth.currentUser
+                ?: return emptyFlow()
 
-            if (currentUser == null) {
-                citiesListReg?.remove()
-                citiesListReg = null
-                listener?.onUserSignOut()
-                return@addAuthStateListener
-            }
-
-            val refCurrentUser =
-                db.collection("users")
-                    .document(currentUser.uid)
-
-            refCurrentUser.get()
-                .addOnSuccessListener { document ->
-                    document.toObject(FBUser::class.java)
-                        ?.let { user ->
-                            listener?.onUserLoaded(user)
-                        }
+            return db.collection("users")
+                .document(currentUser.uid)
+                .snapshots()
+                .map { document ->
+                    document.toObject(FBUser::class.java)!!
                 }
-
-            citiesListReg?.remove()
-
-            citiesListReg =
-                refCurrentUser
-                    .collection("cities")
-                    .addSnapshotListener { snapshots, exception ->
-                        if (exception != null) {
-                            return@addSnapshotListener
-                        }
-
-                        snapshots?.documentChanges?.forEach { change ->
-                            val fbCity =
-                                change.document.toObject(
-                                    FBCity::class.java
-                                )
-
-                            when (change.type) {
-                                DocumentChange.Type.ADDED -> {
-                                    listener?.onCityAdded(fbCity)
-                                }
-
-                                DocumentChange.Type.MODIFIED -> {
-                                    listener?.onCityUpdated(fbCity)
-                                }
-
-                                DocumentChange.Type.REMOVED -> {
-                                    listener?.onCityRemoved(fbCity)
-                                }
-                            }
-                        }
-                    }
         }
-    }
 
-    fun setListener(listener: Listener? = null) {
-        this.listener = listener
-    }
+    val cities: Flow<List<FBCity>>
+        get() {
+            val currentUser = auth.currentUser
+                ?: return emptyFlow()
+
+            return db.collection("users")
+                .document(currentUser.uid)
+                .collection("cities")
+                .snapshots()
+                .map { snapshot ->
+                    snapshot.toObjects(FBCity::class.java)
+                }
+        }
 
     fun register(user: FBUser) {
         val currentUser = auth.currentUser

@@ -1,9 +1,9 @@
 package com.weatherapp.model
 
-import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.viewModelScope
 import com.google.android.gms.maps.model.LatLng
 import com.weatherapp.api.WeatherService
 import com.weatherapp.api.toForecast
@@ -11,30 +11,23 @@ import com.weatherapp.api.toWeather
 import com.weatherapp.monitor.ForecastMonitor
 import com.weatherapp.repo.Repository
 import com.weatherapp.ui.nav.Route
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.asSharedFlow
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
 
 class MainViewModel(
-    private val repository: Repository,
+    private val repo: Repository,
     private val service: WeatherService,
     private val monitor: ForecastMonitor
-) : ViewModel(), Repository.Listener {
+) : ViewModel() {
 
-    private val _cities = mutableStateMapOf<String, City>()
-    private val _weather = mutableStateMapOf<String, Weather>()
-    private val _forecast = mutableStateMapOf<String, List<Forecast>?>()
     private val _city = mutableStateOf<String?>(null)
-    private val _page = mutableStateOf<Route>(Route.Home)
-    private val _user = mutableStateOf<User?>(null)
-
-    val cities: List<City>
-        get() = _cities.values
-            .toList()
-            .sortedBy { it.name }
-
-    var page: Route
-        get() = _page.value
-        set(value) {
-            _page.value = value
-        }
 
     var city: String?
         get() = _city.value
@@ -42,125 +35,159 @@ class MainViewModel(
             _city.value = value
         }
 
-    val user: User?
-        get() = _user.value
+    private val _page = mutableStateOf<Route>(Route.Home)
 
-    init {
-        repository.setListener(this)
-    }
-
-    fun remove(city: City) {
-        repository.remove(city)
-    }
-
-    fun update(city: City) {
-        repository.update(city)
-    }
-
-    override fun onUserLoaded(user: User) {
-        _user.value = user
-    }
-
-    override fun onUserSignOut() {
-        monitor.cancelAll()
-
-        _user.value = null
-        _cities.clear()
-        _weather.clear()
-        _forecast.clear()
-        _city.value = null
-        _page.value = Route.Home
-    }
-
-    override fun onCityAdded(city: City) {
-        _cities[city.name] = city
-        monitor.updateCity(city)
-    }
-
-    override fun onCityUpdated(city: City) {
-        _cities[city.name] = city
-        monitor.updateCity(city)
-    }
-
-    override fun onCityRemoved(city: City) {
-        _cities.remove(city.name)
-        _weather.remove(city.name)
-        _forecast.remove(city.name)
-
-        if (_city.value == city.name) {
-            _city.value = null
-            _page.value = Route.Home
+    var page: Route
+        get() = _page.value
+        set(value) {
+            _page.value = value
         }
 
+    private val _cities: Flow<Map<String, City>> =
+        repo.cities.map { cityList ->
+            cityList.associateBy { city ->
+                city.name
+            }
+        }
+
+    val cities = _cities.stateIn(
+        scope = viewModelScope,
+        started = SharingStarted.Lazily,
+        initialValue = emptyMap()
+    )
+
+    private val _weather =
+        MutableStateFlow<Map<String, Weather>>(emptyMap())
+
+    val weather = _weather.asSharedFlow()
+
+    private val _forecast =
+        MutableStateFlow<Map<String, List<Forecast>?>>(emptyMap())
+
+    val forecast = _forecast.asSharedFlow()
+
+    val user = repo.user.stateIn(
+        scope = viewModelScope,
+        started = SharingStarted.Lazily,
+        initialValue = null
+    )
+
+    fun remove(city: City) {
+        repo.remove(city)
         monitor.cancelCity(city)
     }
 
-    fun weather(name: String): Weather {
-        return _weather.getOrPut(name) {
-            loadWeather(name)
-            Weather.LOADING
-        }
+    fun update(city: City) {
+        repo.update(city)
+        monitor.updateCity(city)
     }
 
-    private fun loadWeather(name: String) {
-        service.getWeather(name) { apiWeather ->
-            apiWeather?.let {
-                _weather[name] = it.toWeather()
-                loadBitmap(name)
-            }
-        }
-    }
+    fun addCity(name: String) =
+        viewModelScope.launch(Dispatchers.IO) {
+            val location = service.getLocation(name)
 
-    private fun loadBitmap(name: String) {
-        _weather[name]?.let { weather ->
-            service.getBitmap(weather.imgUrl) { bitmap ->
-                _weather[name] = weather.copy(
-                    bitmap = bitmap
+            if (location != null) {
+                repo.add(
+                    City(
+                        name = name,
+                        location = location
+                    )
                 )
             }
         }
-    }
 
-    fun addCity(name: String) {
-        service.getLocation(name) { lat, lng ->
-            if (lat != null && lng != null) {
-                val newCity = City(
-                    name = name,
-                    location = LatLng(lat, lng)
-                )
+    fun addCity(location: LatLng) =
+        viewModelScope.launch(Dispatchers.IO) {
+            val name = service.getName(
+                lat = location.latitude,
+                lng = location.longitude
+            )
 
-                repository.add(newCity)
-            }
-        }
-    }
-
-    fun addCity(location: LatLng) {
-        service.getName(
-            location.latitude,
-            location.longitude
-        ) { name ->
             if (name != null) {
-                val newCity = City(
-                    name = name,
-                    location = location
+                repo.add(
+                    City(
+                        name = name,
+                        location = location
+                    )
                 )
+            }
+        }
 
-                repository.add(newCity)
+    fun loadWeather(name: String) {
+        if (_weather.value[name] != null) {
+            return
+        }
+
+        viewModelScope.launch {
+            _weather.update { current ->
+                current + (name to Weather.LOADING)
+            }
+
+            runCatching {
+                service.getWeather(name)?.toWeather()
+            }.onSuccess { loadedWeather ->
+                _weather.update { current ->
+                    current + (
+                            name to (loadedWeather ?: Weather.ERROR)
+                            )
+                }
+            }.onFailure {
+                _weather.update { current ->
+                    current + (name to Weather.ERROR)
+                }
             }
         }
     }
 
-    fun forecast(name: String): List<Forecast>? {
-        return _forecast.getOrPut(name) {
-            loadForecast(name)
-            emptyList()
+    fun loadForecast(name: String) {
+        if (_forecast.value[name] != null) {
+            return
+        }
+
+        viewModelScope.launch {
+            _forecast.update { current ->
+                current + (name to null)
+            }
+
+            runCatching {
+                service.getForecast(name)?.toForecast()
+            }.onSuccess { loadedForecast ->
+                _forecast.update { current ->
+                    current + (
+                            name to (loadedForecast ?: emptyList())
+                            )
+                }
+            }.onFailure {
+                _forecast.update { current ->
+                    current + (name to emptyList())
+                }
+            }
         }
     }
 
-    private fun loadForecast(name: String) {
-        service.getForecast(name) { apiForecast ->
-            apiForecast?.let {
-                _forecast[name] = it.toForecast()
+    fun loadBitmap(name: String) {
+        val currentWeather = _weather.value[name]
+
+        if (
+            currentWeather == null ||
+            currentWeather == Weather.LOADING ||
+            currentWeather == Weather.ERROR ||
+            currentWeather.bitmap != null
+        ) {
+            return
+        }
+
+        viewModelScope.launch {
+            runCatching {
+                service.getBitmap(currentWeather.imgUrl)
+            }.onSuccess { bitmap ->
+                _weather.update { current ->
+                    current + (
+                            name to currentWeather.copy(
+                                bitmap = bitmap
+                            )
+                            )
+                }
             }
         }
     }
@@ -178,7 +205,7 @@ class MainViewModelFactory(
         if (modelClass.isAssignableFrom(MainViewModel::class.java)) {
             @Suppress("UNCHECKED_CAST")
             return MainViewModel(
-                repository = repository,
+                repo = repository,
                 service = service,
                 monitor = monitor
             ) as T

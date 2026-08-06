@@ -29,6 +29,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.core.util.Consumer
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.compose.currentBackStackEntryAsState
@@ -101,6 +102,12 @@ class MainActivity : ComponentActivity() {
                 )
             )
 
+            val user = viewModel.user
+                .collectAsStateWithLifecycle(
+                    initialValue = null
+                )
+                .value
+
             DisposableEffect(Unit) {
                 val listener = Consumer<Intent> { newIntent ->
                     val cityName = newIntent.getStringExtra("city")
@@ -141,13 +148,15 @@ class MainActivity : ComponentActivity() {
 
             val locationPermissionLauncher =
                 rememberLauncherForActivityResult(
-                    contract = ActivityResultContracts.RequestPermission(),
+                    contract =
+                        ActivityResultContracts.RequestPermission(),
                     onResult = { }
                 )
 
             val notificationPermissionLauncher =
                 rememberLauncherForActivityResult(
-                    contract = ActivityResultContracts.RequestPermission(),
+                    contract =
+                        ActivityResultContracts.RequestPermission(),
                     onResult = { }
                 )
 
@@ -187,7 +196,7 @@ class MainActivity : ComponentActivity() {
                         TopAppBar(
                             title = {
                                 val name =
-                                    viewModel.user?.name
+                                    user?.name
                                         ?: "[carregando...]"
 
                                 Text(
@@ -232,7 +241,8 @@ class MainActivity : ComponentActivity() {
                             ) {
                                 Icon(
                                     imageVector = Icons.Default.Add,
-                                    contentDescription = "Adicionar cidade"
+                                    contentDescription =
+                                        "Adicionar cidade"
                                 )
                             }
                         }

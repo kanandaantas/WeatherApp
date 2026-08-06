@@ -18,11 +18,13 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil.compose.AsyncImage
 import com.weatherapp.model.City
 import com.weatherapp.model.MainViewModel
@@ -34,7 +36,23 @@ fun ListPage(
     modifier: Modifier = Modifier,
     viewModel: MainViewModel
 ) {
-    val cityList = viewModel.cities
+    val cityMap = viewModel.cities
+        .collectAsStateWithLifecycle(
+            initialValue = emptyMap()
+        )
+        .value
+
+    val cityList = cityMap.values
+        .toList()
+        .sortedBy { city ->
+            city.name
+        }
+
+    val weatherMap = viewModel.weather
+        .collectAsStateWithLifecycle(
+            initialValue = emptyMap()
+        )
+        .value
 
     LazyColumn(
         modifier = modifier
@@ -43,11 +61,20 @@ fun ListPage(
     ) {
         items(
             items = cityList,
-            key = { city -> city.name }
+            key = { city ->
+                city.name
+            }
         ) { city ->
+            LaunchedEffect(city.name) {
+                viewModel.loadWeather(city.name)
+            }
+
+            val weather =
+                weatherMap[city.name] ?: Weather.LOADING
+
             CityItem(
                 city = city,
-                weather = viewModel.weather(city.name),
+                weather = weather,
                 onClick = {
                     viewModel.city = city.name
                     viewModel.page = Route.Home
@@ -69,10 +96,18 @@ fun CityItem(
     modifier: Modifier = Modifier
 ) {
     val description =
-        if (weather == Weather.LOADING) {
-            "Carregando clima..."
-        } else {
-            weather.desc ?: "..."
+        when (weather) {
+            Weather.LOADING -> {
+                "Carregando clima..."
+            }
+
+            Weather.ERROR -> {
+                "Erro ao carregar clima."
+            }
+
+            else -> {
+                weather.desc
+            }
         }
 
     val notificationIcon =
@@ -92,12 +127,23 @@ fun CityItem(
         verticalAlignment = Alignment.CenterVertically
     ) {
         AsyncImage(
-            model = weather.imgUrl,
+            model =
+                if (
+                    weather == Weather.LOADING ||
+                    weather == Weather.ERROR
+                ) {
+                    null
+                } else {
+                    weather.imgUrl
+                },
             modifier = Modifier.size(75.dp),
             placeholder = painterResource(
                 id = R.drawable.loading
             ),
             error = painterResource(
+                id = R.drawable.loading
+            ),
+            fallback = painterResource(
                 id = R.drawable.loading
             ),
             contentDescription = "Imagem do clima"
