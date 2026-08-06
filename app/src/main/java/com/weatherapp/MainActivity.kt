@@ -37,9 +37,11 @@ import com.google.firebase.Firebase
 import com.google.firebase.auth.auth
 import com.weatherapp.api.WeatherService
 import com.weatherapp.db.fb.FBDatabase
+import com.weatherapp.db.local.LocalDatabase
 import com.weatherapp.model.MainViewModel
 import com.weatherapp.model.MainViewModelFactory
 import com.weatherapp.monitor.ForecastMonitor
+import com.weatherapp.repo.Repository
 import com.weatherapp.ui.CityDialog
 import com.weatherapp.ui.nav.BottomNavBar
 import com.weatherapp.ui.nav.BottomNavItem
@@ -56,8 +58,31 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
 
         setContent {
+            val currentUser = Firebase.auth.currentUser
+
+            if (currentUser == null) {
+                Text(text = "Usuário não autenticado.")
+                return@setContent
+            }
+
+            val uid = currentUser.uid
+
             val fbDB = remember {
                 FBDatabase()
+            }
+
+            val localDB = remember(uid) {
+                LocalDatabase(
+                    context = this@MainActivity,
+                    databaseName = "weather_app_$uid"
+                )
+            }
+
+            val repository = remember(uid) {
+                Repository(
+                    fbDB = fbDB,
+                    localDB = localDB
+                )
             }
 
             val weatherService = remember {
@@ -70,15 +95,15 @@ class MainActivity : ComponentActivity() {
 
             val viewModel: MainViewModel = viewModel(
                 factory = MainViewModelFactory(
-                    db = fbDB,
+                    repository = repository,
                     service = weatherService,
                     monitor = forecastMonitor
                 )
             )
 
             DisposableEffect(Unit) {
-                val listener = Consumer<Intent> { intent ->
-                    val cityName = intent.getStringExtra("city")
+                val listener = Consumer<Intent> { newIntent ->
+                    val cityName = newIntent.getStringExtra("city")
 
                     if (cityName != null) {
                         viewModel.city = cityName

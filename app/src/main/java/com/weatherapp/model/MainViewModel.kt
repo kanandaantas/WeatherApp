@@ -8,18 +8,15 @@ import com.google.android.gms.maps.model.LatLng
 import com.weatherapp.api.WeatherService
 import com.weatherapp.api.toForecast
 import com.weatherapp.api.toWeather
-import com.weatherapp.db.fb.FBCity
-import com.weatherapp.db.fb.FBDatabase
-import com.weatherapp.db.fb.FBUser
-import com.weatherapp.db.fb.toFBCity
 import com.weatherapp.monitor.ForecastMonitor
+import com.weatherapp.repo.Repository
 import com.weatherapp.ui.nav.Route
 
 class MainViewModel(
-    private val db: FBDatabase,
+    private val repository: Repository,
     private val service: WeatherService,
     private val monitor: ForecastMonitor
-) : ViewModel(), FBDatabase.Listener {
+) : ViewModel(), Repository.Listener {
 
     private val _cities = mutableStateMapOf<String, City>()
     private val _weather = mutableStateMapOf<String, Weather>()
@@ -49,19 +46,19 @@ class MainViewModel(
         get() = _user.value
 
     init {
-        db.setListener(this)
+        repository.setListener(this)
     }
 
     fun remove(city: City) {
-        db.remove(city.toFBCity())
+        repository.remove(city)
     }
 
     fun update(city: City) {
-        db.update(city.toFBCity())
+        repository.update(city)
     }
 
-    override fun onUserLoaded(user: FBUser) {
-        _user.value = user.toUser()
+    override fun onUserLoaded(user: User) {
+        _user.value = user
     }
 
     override fun onUserSignOut() {
@@ -75,33 +72,27 @@ class MainViewModel(
         _page.value = Route.Home
     }
 
-    override fun onCityAdded(city: FBCity) {
-        val modelCity = city.toCity()
-
-        _cities[modelCity.name] = modelCity
-        monitor.updateCity(modelCity)
+    override fun onCityAdded(city: City) {
+        _cities[city.name] = city
+        monitor.updateCity(city)
     }
 
-    override fun onCityUpdated(city: FBCity) {
-        val modelCity = city.toCity()
-
-        _cities[modelCity.name] = modelCity
-        monitor.updateCity(modelCity)
+    override fun onCityUpdated(city: City) {
+        _cities[city.name] = city
+        monitor.updateCity(city)
     }
 
-    override fun onCityRemoved(city: FBCity) {
-        val modelCity = city.toCity()
+    override fun onCityRemoved(city: City) {
+        _cities.remove(city.name)
+        _weather.remove(city.name)
+        _forecast.remove(city.name)
 
-        _cities.remove(modelCity.name)
-        _weather.remove(modelCity.name)
-        _forecast.remove(modelCity.name)
-
-        if (_city.value == modelCity.name) {
+        if (_city.value == city.name) {
             _city.value = null
             _page.value = Route.Home
         }
 
-        monitor.cancelCity(modelCity)
+        monitor.cancelCity(city)
     }
 
     fun weather(name: String): Weather {
@@ -138,7 +129,7 @@ class MainViewModel(
                     location = LatLng(lat, lng)
                 )
 
-                db.add(newCity.toFBCity())
+                repository.add(newCity)
             }
         }
     }
@@ -154,7 +145,7 @@ class MainViewModel(
                     location = location
                 )
 
-                db.add(newCity.toFBCity())
+                repository.add(newCity)
             }
         }
     }
@@ -176,7 +167,7 @@ class MainViewModel(
 }
 
 class MainViewModelFactory(
-    private val db: FBDatabase,
+    private val repository: Repository,
     private val service: WeatherService,
     private val monitor: ForecastMonitor
 ) : ViewModelProvider.Factory {
@@ -187,7 +178,7 @@ class MainViewModelFactory(
         if (modelClass.isAssignableFrom(MainViewModel::class.java)) {
             @Suppress("UNCHECKED_CAST")
             return MainViewModel(
-                db = db,
+                repository = repository,
                 service = service,
                 monitor = monitor
             ) as T
