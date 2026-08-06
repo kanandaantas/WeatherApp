@@ -11,7 +11,7 @@ composeBom = "2026.02.01"
 playServicesMaps = "20.0.0"
 googleGmsGoogleServices = "4.4.4"
 firebaseAuth = "24.1.0"
-firebaseFirestore = "26.4.1"
+firebaseFirestore = "26.3.0"
 workRuntimeKtx = "2.11.2"
 
 [libraries]
